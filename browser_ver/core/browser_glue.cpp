@@ -96,6 +96,18 @@ void tp_tick(uint32_t nowMs) {
   gPet.update(g_millis);
 }
 
+// The Android widget keeps a single core alive, even when its activity is
+// hidden. Catch up with the existing offline rules, not a second live tick.
+EMSCRIPTEN_KEEPALIVE
+void tp_widget_resume(uint32_t nowMs) {
+  if (!gStarted) { tp_tick(nowMs); return; }
+  g_millis = nowMs;
+  gPet.syncClock((uint32_t)std::time(nullptr));
+  gPet.rebaseTick(nowMs);
+  gLastClockSyncMs = nowMs;
+  gPet.update(nowMs);
+}
+
 // A minimal end-to-end smoke test for the very first WASM build: proves
 // pet.cpp/i18n.cpp/battle.cpp/dex.h link and run inside the module, without
 // yet wiring a real render loop or save round trip. Returns the active

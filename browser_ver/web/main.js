@@ -1352,9 +1352,79 @@ function importStateBytes(mod, bytes) {
 }
 
 async function saveNow(mod) {
-  if (!mod) return;   // cleared by "Reset game…" while the page unloads
+  if (!mod || Module !== mod) return;   // cleared by "Reset game…" while the page unloads
   await writeSave(exportStateBytes(mod));
 }
+
+// Android only: one WebView and one WASM pet serve both activity and widget.
+let widgetForeground = !window.AndroidWidget;
+let widgetReady = false;
+let widgetLastSnapshot = 0;
+let widgetSerial = Promise.resolve();
+async function widgetSnapshot(message = "") {
+  const starter = !!fns.awaitingStarter(), egg = !!fns.isEgg(), asleep = !!fns.sleeping();
+  const state = { name: starter ? "Elige tu inicial" : egg ? "Huevo" : fns.name(),
+    level: fns.level(), egg, asleep, starter, food: fns.fullness(), joy: fns.joy(),
+    energy: fns.energy(), hygiene: fns.hygiene(), message, image: "" };
+  if (!starter && !egg) {
+    const sprite = await loadSprite(fns.speciesId(), false);
+    if (sprite) {
+      const act = asleep && spriteHas(sprite, TPAct.sleep) ? TPAct.sleep : TPAct.idle;
+      const frame = frameImageData(sprite, act, 0);
+      if (frame) {
+        const c = document.createElement("canvas");
+        c.width = frame.width; c.height = frame.height;
+        c.getContext("2d").putImageData(frame, 0, 0);
+        const out = document.createElement("canvas");
+        const scale = Math.max(1, Math.min(5, Math.floor(200 / Math.max(c.width, c.height))));
+        out.width = c.width * scale; out.height = c.height * scale;
+        const g = out.getContext("2d"); g.imageSmoothingEnabled = false;
+        g.drawImage(c, 0, 0, out.width, out.height);
+        state.image = out.toDataURL("image/png").split(",")[1];
+      }
+    }
+  }
+  return state;
+}
+function widgetPublish(message = "") {
+  if (!window.AndroidWidget || !widgetReady || !Module) return Promise.resolve();
+  return widgetSnapshot(message).then(s => AndroidWidget.snapshot(JSON.stringify(s)));
+}
+window.setWidgetForeground = function(active) {
+  if (!widgetReady || !Module) return;
+  widgetSerial = widgetSerial.catch(console.error).then(async () => {
+    if (active && !widgetForeground) Module._tp_widget_resume(performance.now() | 0);
+    const wasForeground = widgetForeground;
+    widgetForeground = active;
+    if (!active && wasForeground) await saveNow(Module);
+    await widgetPublish();
+  });
+};
+window.runWidgetAction = function(id, action) {
+  widgetSerial = widgetSerial.catch(console.error).then(async () => {
+    if (!widgetReady || !Module) throw new Error("Juego no disponible");
+    if (!widgetForeground) Module._tp_widget_resume(performance.now() | 0);
+    let message = "";
+    if (action !== "refresh") {
+      if (fns.awaitingStarter()) message = "Elige tu inicial en la app";
+      else if (screen !== "idle" || fns.ceremony() || fns.evolvingNow() ||
+          choice !== "none" || bathPending || fns.wildPromptActive() ||
+          performance.now() < feedMenuUntil || performance.now() < confirmUntil)
+        message = "Termina la acción en la app";
+      else if (fns.isEgg()) {
+        if (action === "care") Module._tp_egg_tap();
+        else message = "Toca el huevo para incubarlo";
+      } else if (action === "sleep") Module._tp_toggle_light();
+      else if (fns.sleeping()) message = "Está durmiendo";
+      else if (action === "feed") Module._tp_feed_berry(0);
+      else if (action === "care") Module._tp_caress();
+      else if (action === "clean") Module._tp_clean();
+    }
+    await saveNow(Module);
+    const state = await widgetSnapshot(message);
+    AndroidWidget.result(id, JSON.stringify(state));
+  }).catch(e => AndroidWidget.error(id, String(e)));
+};
 
 // --- Sprite file picker ---------------------------------------------------
 //
@@ -1767,13 +1837,21 @@ createTPCore({
   // Periodic autosave, plus on tab hide/close -- pagehide fires reliably on
   // both a real close and a background/app-switch on mobile Safari, unlike
   // beforeunload.
-  setInterval(() => saveNow(mod), 15000);
+  setInterval(() => { if (!window.AndroidWidget || widgetForeground) saveNow(mod); }, 15000);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") saveNow(mod);
+    if (!window.AndroidWidget && document.visibilityState === "hidden") saveNow(mod);
   });
-  window.addEventListener("pagehide", () => saveNow(mod));
+  window.addEventListener("pagehide", () => { if (!window.AndroidWidget || widgetForeground) saveNow(mod); });
+
+  if (window.AndroidWidget) {
+    mod.ccall("tp_tick", null, ["number"], [performance.now() | 0]);
+    await saveNow(mod);
+    widgetReady = true;
+    AndroidWidget.ready();
+  }
 
   function frame(t) {
+    if (window.AndroidWidget && !widgetForeground) { requestAnimationFrame(frame); return; }
     // Frozen while a decision dialog (evolve/farewell) is up -- tp_tick's
     // gPet.update() is a real-time catch-up loop keyed off millis(), so
     // stats keep decaying for as long as the page is open, dialog or not.
@@ -1801,6 +1879,9 @@ createTPCore({
     } catch (e) {
       statusEl.textContent = "error: " + (e && e.message ? e.message : e);
       console.error(e);
+    }
+    if (window.AndroidWidget && t - widgetLastSnapshot > 15000) {
+      widgetLastSnapshot = t; widgetPublish().catch(console.error);
     }
     requestAnimationFrame(frame);
   }

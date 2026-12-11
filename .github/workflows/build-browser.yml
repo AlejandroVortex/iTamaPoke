@@ -52,6 +52,9 @@ jobs:
         with:
           version: latest
 
+      - name: Test Android widget bridge
+        run: node browser_ver/tests/widget-bridge.cjs
+
       - name: Build the core
         run: bash browser_ver/build.sh
 
@@ -133,9 +136,10 @@ jobs:
           name: apk
           path: out/iTamaPoke.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
 
   publish:
+    if: ${{ vars.PUBLISH_PAGES == 'true' }}
     needs: [web, android]
     runs-on: ubuntu-latest
     environment:

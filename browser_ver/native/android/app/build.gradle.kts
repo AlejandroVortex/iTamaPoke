@@ -11,8 +11,8 @@ android {
         applicationId = "com.itamapoke.web"
         minSdk = 26   // WASM streaming compile + WebViewAssetLoader need a modern WebView
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.9.0"
+        versionCode = 2
+        versionName = "1.0-widget.1"
     }
 
     buildTypes {

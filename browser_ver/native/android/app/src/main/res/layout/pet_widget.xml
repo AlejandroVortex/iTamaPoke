@@ -1,0 +1,30 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="10dp" android:background="@drawable/widget_bg">
+    <TextView android:id="@+id/pet_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" android:singleLine="true"/>
+    <TextView android:id="@+id/pet_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#BEE2D9" android:textSize="11sp" android:singleLine="true"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/pet_image" android:contentDescription="Abrir juego" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/widget_egg"/>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1.25" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/food_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:textColor="#F4F8E8" android:textSize="10sp"/>
+            <ProgressBar android:id="@+id/food_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:progressTint="#9BD8C4" android:progressBackgroundTint="#47636A"/>
+            <TextView android:id="@+id/joy_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:textColor="#F4F8E8" android:textSize="10sp"/>
+            <ProgressBar android:id="@+id/joy_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:progressTint="#9BD8C4" android:progressBackgroundTint="#47636A"/>
+            <TextView android:id="@+id/energy_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:textColor="#F4F8E8" android:textSize="10sp"/>
+            <ProgressBar android:id="@+id/energy_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:progressTint="#9BD8C4" android:progressBackgroundTint="#47636A"/>
+            <TextView android:id="@+id/hygiene_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:textColor="#F4F8E8" android:textSize="10sp"/>
+            <ProgressBar android:id="@+id/hygiene_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:progressTint="#9BD8C4" android:progressBackgroundTint="#47636A"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="29dp" android:orientation="horizontal">
+        <TextView android:id="@+id/feed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Comer" android:textSize="11sp" android:textStyle="bold" android:textColor="#9BD8C4" android:background="#21444E" android:layout_margin="2dp"/>
+        <TextView android:id="@+id/care" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Mimos" android:textSize="11sp" android:textStyle="bold" android:textColor="#9BD8C4" android:background="#21444E" android:layout_margin="2dp"/>
+        <TextView android:id="@+id/clean" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Limpiar" android:textSize="11sp" android:textStyle="bold" android:textColor="#9BD8C4" android:background="#21444E" android:layout_margin="2dp"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="29dp" android:orientation="horizontal">
+        <TextView android:id="@+id/sleep" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Dormir" android:textSize="11sp" android:textStyle="bold" android:textColor="#9BD8C4" android:background="#21444E" android:layout_margin="2dp"/>
+        <TextView android:id="@+id/refresh" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Actualizar" android:textSize="11sp" android:textStyle="bold" android:textColor="#9BD8C4" android:background="#21444E" android:layout_margin="2dp"/>
+    </LinearLayout>
+</LinearLayout>

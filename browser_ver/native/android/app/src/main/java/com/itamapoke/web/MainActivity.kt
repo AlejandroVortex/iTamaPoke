@@ -37,6 +37,7 @@ import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : AppCompatActivity() {
 
+    private var webView: WebView? = null
     private var pendingChooser: ValueCallback<Array<Uri>>? = null
 
     // Receives whatever the system picker returns and forwards it to the
@@ -62,24 +63,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        val webView = WebView(this)
+        val webView = WidgetEngine.attach(this)
+        this.webView = webView
         setContentView(webView)
-
-        webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
-        webView.settings.mediaPlaybackRequiresUserGesture = false
-        webView.settings.allowFileAccess = false
-
-        val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
-            .build()
-
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(
-                view: WebView,
-                request: WebResourceRequest
-            ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
-        }
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
@@ -108,10 +94,25 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        webView.loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
+
+    }
+
+    override fun onResume() {
+        super.onResume()
+        WidgetEngine.setForeground(true)
+    }
+
+    override fun onPause() {
+        WidgetEngine.setForeground(false)
+        super.onPause()
     }
 
     override fun onDestroy() {
+        pendingChooser?.onReceiveValue(null)
+        pendingChooser = null
+        webView?.webChromeClient = null
+        (webView?.parent as? android.view.ViewGroup)?.removeView(webView)
+        WidgetEngine.detach(this)
         super.onDestroy()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
